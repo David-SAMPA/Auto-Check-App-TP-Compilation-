@@ -4,7 +4,7 @@ import { reconnaitreAlgoSupport } from './algoSupport'
 import { suivreConfigurations, type Configuration } from './configurations'
 import { parcourirAutomate } from './parcoursAutomate'
 
-export type NomMethode = 'Algorithme du cours' | 'Configurations' | 'Parcours de l\'automate'
+export type NomMethode = 'Algorithme de reconnaissance' | 'Configurations' | 'Parcours de l\'automate'
 
 export function verdict(afdComplet: Automate, mot: string): {
   accepte: boolean
@@ -18,7 +18,7 @@ export function verdict(afdComplet: Automate, mot: string): {
   const configurations = suivreConfigurations(afdComplet, mot)
   const chemin = parcourirAutomate(afdComplet, mot)
   const methodes = [
-    { nom: 'Algorithme du cours' as const, accepte: support.accepte },
+    { nom: 'Algorithme de reconnaissance' as const, accepte: support.accepte },
     { nom: 'Configurations' as const, accepte: configurations.accepte },
     { nom: 'Parcours de l\'automate' as const, accepte: chemin.accepte },
   ]

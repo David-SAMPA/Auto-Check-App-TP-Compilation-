@@ -88,22 +88,6 @@
     min-width: 200px;
   }
 
-  .grille-langage {
-    max-width: 680px;
-    margin: 0 auto;
-    width: 100%;
-  }
-
-  .ecran-langage .entete-ecran {
-    max-width: 680px;
-    margin: 0 auto;
-    width: 100%;
-  }
-
-  .colonne-aide {
-    grid-template-columns: 1fr;
-  }
-
   .colonne-details {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
@@ -111,21 +95,6 @@
 
 /* Ordinateur : deux colonnes */
 @media (min-width: 1024px) {
-  .ecran-langage .entete-ecran,
-  .grille-langage {
-    max-width: none;
-  }
-
-  .grille-langage {
-    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
-    gap: var(--e-6);
-  }
-
-  .colonne-aide {
-    position: sticky;
-    top: calc(var(--hauteur-entete) + var(--e-4));
-  }
-
   .entete-ligne {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
@@ -172,7 +141,6 @@
     position: static;
   }
 
-  .colonne-aide,
   .carte-dessin-test {
     position: static;
   }

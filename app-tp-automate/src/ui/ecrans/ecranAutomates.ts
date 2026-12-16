@@ -143,7 +143,7 @@ export function creerEcranAutomates(entree: EntreeAutomates): HTMLElement {
 
   // Colonne détails
   const details = element('div', { classe: 'colonne-details' })
-  const carteTable = carte(vue === 'AFD' ? 'Table Dtran' : 'Table de transitions δ', 'titre-table')
+  const carteTable = carte('Table de transitions δ', 'titre-table')
   carteTable.append(
     element('p', { classe: 'texte-discret', texte: 'Ligne = état de départ, colonne = lettre lue, case = état d’arrivée. → marque l’état initial, * les états finaux.' }),
     creerTableTransitions(automate, { composition: vue !== 'AFN-ε', legende: `Transitions de l’automate ${vue}` }),
@@ -165,8 +165,12 @@ export function creerEcranAutomates(entree: EntreeAutomates): HTMLElement {
   }
 
   if (vue === 'AFD') {
-    const carteComposition = carte('Composition des états', 'titre-composition')
-    carteComposition.append(element('p', { classe: 'texte-discret', texte: 'Chaque état de l’AFD est un ensemble d’états de l’AFN-ε. Un état est final s’il contient l’état final de l’AFN-ε.' }))
+    const carteComposition = carte('Détats : états de l’AFD', 'titre-composition')
+    const nomsDetats = resultat.etapesDtran.map((etape) => etape.nom)
+    carteComposition.append(
+      element('p', { classe: 'texte-discret', texte: `Détats est l’ensemble des états obtenus pendant la déterminisation. Chacun regroupe des états de l’AFN-ε : on part de ε-fermeture(${resultat.afnEpsilon.initial}), puis on calcule ε-fermeture(Transiter(T, a)) pour chaque lettre. Un état est final s’il contient l’état final de l’AFN-ε.` }),
+      element('p', { classe: 'formule-detats police-mono', texte: `Détats = { ${nomsDetats.join(', ')} }` }),
+    )
     const liste = element('ul', { classe: 'liste-composition' })
     for (const etat of resultat.afdComplet.etats) {
       const item = element('li', { classe: resultat.afdComplet.finaux.includes(etat.id) ? 'final' : '' })

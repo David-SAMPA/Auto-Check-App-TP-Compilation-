@@ -117,42 +117,51 @@
   text-align: center;
 }
 
-/* ---------- Écran 1 : Langage ---------- */
-.grille-langage {
-  display: grid;
-  gap: var(--e-5);
-  align-items: start;
+/* ---------- Écran 1 : Langage (une colonne centrée) ---------- */
+.ecran-langage {
+  max-width: 620px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.entete-centree {
+  text-align: center;
+  justify-items: center;
 }
 
 .formulaire-langage {
   gap: var(--e-5);
 }
 
-.barre-insertion {
+.exemples-rapides {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--e-2);
 }
 
-.actions-formulaire {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--e-3);
-  padding-top: var(--e-4);
-  border-top: 1px solid var(--bordure-douce);
+.puce-exemple {
+  min-height: 36px;
+  padding: 0 var(--e-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-pilule);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 650;
 }
 
-.actions-formulaire .bouton {
-  flex: 1 1 200px;
+@media (hover: hover) {
+  .puce-exemple:hover {
+    border-color: var(--accent-bordure);
+    background: var(--accent-fond);
+  }
 }
 
-.symboles-alphabet {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-2);
+.bouton-large {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.02rem;
 }
 
 .apercu-erreur {
@@ -180,112 +189,6 @@
 .caractere-manquant {
   min-width: 1ch;
   border-bottom: 2px solid var(--erreur);
-}
-
-.detail-postfixe {
-  color: var(--texte);
-  font-weight: 450;
-  overflow-wrap: anywhere;
-}
-
-.detail-postfixe code {
-  font-weight: 700;
-}
-
-.colonne-aide {
-  display: grid;
-  gap: var(--e-4);
-  min-width: 0;
-}
-
-.liste-exemples {
-  display: grid;
-  gap: var(--e-2);
-}
-
-.exemple {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px var(--e-3);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--e-3);
-  border: 1px solid var(--bordure-douce);
-  border-radius: var(--rayon);
-  background: var(--surface);
-  text-align: left;
-}
-
-.exemple-expression {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.exemple-alphabet {
-  grid-row: 1;
-  grid-column: 2;
-  color: var(--texte-3);
-  font-size: 0.78rem;
-}
-
-.exemple-description {
-  grid-column: 1 / -1;
-  color: var(--texte-2);
-  font-size: 0.85rem;
-}
-
-@media (hover: hover) {
-  .exemple:hover {
-    border-color: var(--accent-bordure);
-    background: var(--accent-fond);
-  }
-}
-
-.rappel-syntaxe summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.rappel-syntaxe summary::-webkit-details-marker {
-  display: none;
-}
-
-.rappel-syntaxe summary::after {
-  content: "+";
-  color: var(--texte-2);
-  font-size: 1.2rem;
-}
-
-.rappel-syntaxe[open] summary::after {
-  content: "−";
-}
-
-.table-syntaxe {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-.table-syntaxe th,
-.table-syntaxe td {
-  padding: 7px var(--e-2);
-  border-bottom: 1px solid var(--bordure-douce);
-  text-align: left;
-  vertical-align: top;
-}
-
-.table-syntaxe th {
-  width: 3.5em;
-  color: var(--accent);
-}
-
-.table-syntaxe td:last-child {
-  text-align: right;
-  white-space: nowrap;
 }
 
 /* ---------- Écran 2 : Automates ---------- */
@@ -850,4 +753,13 @@ ul.liste-pourquoi li::before {
 .commandes-lecture .bouton {
   flex: 1 1 auto;
   min-width: 110px;
+}
+
+.formule-detats {
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--rayon);
+  background: var(--accent-fond);
+  color: var(--accent);
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }

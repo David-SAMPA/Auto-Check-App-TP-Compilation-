@@ -64,26 +64,13 @@
   opacity: 0.4;
 }
 
-.bouton-jeton {
-  min-width: 44px;
-  min-height: 40px;
-  padding: 0 var(--e-3);
-  border: 1px solid var(--bordure);
-  border-radius: var(--rayon);
-  background: var(--surface-2);
-  color: var(--texte);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
 @media (hover: hover) {
   .bouton-primaire:hover:not(:disabled) {
     background: var(--accent-fort);
   }
 
   .bouton-secondaire:hover:not(:disabled),
-  .bouton-icone:hover:not(:disabled),
-  .bouton-jeton:hover {
+  .bouton-icone:hover:not(:disabled) {
     border-color: var(--accent-bordure);
     background: var(--accent-fond);
   }
@@ -281,14 +268,6 @@
   font-size: 0.875rem;
 }
 
-.note {
-  padding: var(--e-3);
-  border-radius: var(--rayon);
-  background: var(--surface-2);
-  color: var(--texte-2);
-  font-size: 0.85rem;
-}
-
 .texte-succes {
   color: var(--succes);
   font-weight: 650;
@@ -322,19 +301,6 @@
   background: var(--erreur-fond);
   color: var(--erreur);
   font-family: var(--police);
-}
-
-.jeton {
-  display: inline-grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 var(--e-2);
-  border: 1px solid var(--accent-bordure);
-  border-radius: var(--rayon);
-  background: var(--accent-fond);
-  color: var(--accent);
-  font-weight: 700;
 }
 
 /* ---------- Marque et en-tête ---------- */

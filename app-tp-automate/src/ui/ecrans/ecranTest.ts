@@ -295,7 +295,7 @@ export function creerEcranTest(entree: EntreeTest): HTMLElement {
       carteMethodes.append(element('p', { classe: 'texte-discret', texte: `Calculées sur l’AFD${resultat.puitsAjoute ? ' complété' : ''}, elles doivent toujours donner la même réponse.` }))
       const liste = element('ul', { classe: 'liste-methodes' })
       const descriptions: Record<string, string> = {
-        'Algorithme du cours': 'q := transition(q, c) pour chaque lettre, puis q ∈ F ?',
+        'Algorithme de reconnaissance': 'q := transition(q, c) pour chaque lettre, puis q ∈ F ?',
         Configurations: '(q0, w) ⊢ … ⊢ (q, ε), puis q ∈ F ?',
         "Parcours de l'automate": 'chemin d’étiquettes w dans le graphe',
       }
