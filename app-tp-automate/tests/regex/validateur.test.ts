@@ -36,6 +36,11 @@ describe('validation et postfixe', () => {
     ['()', CODE_ERREUR.PARENTHESES_VIDES, 1],
     ['a)', CODE_ERREUR.PARENTHESE_NON_OUVERTE, 2],
     ['abc', CODE_ERREUR.CARACTERE_INCONNU, 3],
+    ['*c', CODE_ERREUR.OPERATEUR_SANS_OPERANDE, 1],
+    ['c*', CODE_ERREUR.CARACTERE_INCONNU, 1],
+    ['(a|c', CODE_ERREUR.CARACTERE_INCONNU, 4],
+    ['a||b', CODE_ERREUR.UNION_SANS_OPERANDE, 2],
+    ['(+a)', CODE_ERREUR.OPERATEUR_SANS_OPERANDE, 2],
     ['', CODE_ERREUR.EXPR_VIDE, undefined],
   ])('signale la première erreur de %s', (expression, code, position) => {
     expect(validerExpression(expression, ['a', 'b'])).toMatchObject({

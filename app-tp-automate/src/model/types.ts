@@ -39,4 +39,5 @@ export interface ErreurSaisie {
   code: string
   message: string
   position?: number
+  conseil?: string
 }

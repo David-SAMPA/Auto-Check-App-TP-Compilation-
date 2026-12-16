@@ -1,11 +1,9 @@
 import type { ResultatPipeline } from '../algo/pipeline'
-import type { verdict } from '../algo/reconnaissance/verdict'
-import type { ErreurSaisie } from '../model/types'
 
 export type Theme = 'light' | 'dark'
 export type VueAutomate = 'AFN-ε' | 'AFD' | 'AFD minimal'
-export type VitesseSimulation = 'lent' | 'normal' | 'rapide'
-export type ResultatMot = Exclude<ReturnType<typeof verdict>, { erreur: unknown }>
+export type AutomateTest = 'AFD minimal' | 'AFD'
+export type ResultatConstruit = Extract<ResultatPipeline, { ok: true }>
 
 export interface EntreeHistorique {
   mot: string
@@ -17,16 +15,16 @@ export interface AppState {
   theme: Theme
   alphabetSaisie: string
   expression: string
-  resultat: Extract<ResultatPipeline, { ok: true }> | null
+  resultat: ResultatConstruit | null
   vueAutomate: VueAutomate
   masquerPuits: boolean
   zoom: number
-  mot: string
-  resultatMot: ResultatMot | null
-  erreurMot: ErreurSaisie | null
-  progression: number
-  simulationActive: boolean
-  vitesseSimulation: VitesseSimulation
+  automateTest: AutomateTest
+  motSaisi: string
+  motTeste: string | null
+  // Nombre de lettres déjà lues dans l'animation ; null = chemin complet affiché.
+  progression: number | null
+  lectureActive: boolean
   historique: EntreeHistorique[]
 }
 
@@ -40,12 +38,11 @@ export function creerEtatInitial(theme: Theme): AppState {
     vueAutomate: 'AFD minimal',
     masquerPuits: false,
     zoom: 1,
-    mot: '',
-    resultatMot: null,
-    erreurMot: null,
-    progression: 0,
-    simulationActive: false,
-    vitesseSimulation: 'lent',
+    automateTest: 'AFD minimal',
+    motSaisi: '',
+    motTeste: null,
+    progression: null,
+    lectureActive: false,
     historique: [],
   }
 }

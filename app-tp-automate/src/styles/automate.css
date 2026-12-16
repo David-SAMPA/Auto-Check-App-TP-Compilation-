@@ -1,114 +1,165 @@
+/* Dessin SVG des automates : états, flèches, étiquettes, chemin surligné. */
 .automate-svg {
+  display: block;
+  height: auto;
+  min-width: 260px;
+  margin: 0 auto;
   overflow: visible;
-  background: transparent;
+  font-family: var(--police);
 }
 
-.transition-svg {
+.automate-svg .transition {
   fill: none;
-  stroke: var(--texte-secondaire);
-  stroke-width: 1.8;
-  vector-effect: non-scaling-stroke;
+  stroke: var(--texte-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
-.transition-svg.epsilon {
+.automate-svg .transition.epsilon {
+  stroke: var(--texte-3);
   stroke-dasharray: 5 4;
 }
 
-.transition-svg.chemin {
+.automate-svg .transition.chemin {
   stroke: var(--chemin);
-  stroke-width: 3.2;
+  stroke-width: 3;
+  stroke-dasharray: none;
 }
 
-.fleche-svg {
-  fill: var(--texte-secondaire);
+.automate-svg .transition.impasse {
+  stroke: var(--erreur);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
 }
 
-.etats-svg circle {
-  fill: var(--surface);
-  stroke: var(--accent);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
+.automate-svg .pointe-normal {
+  fill: var(--texte-2);
 }
 
-.etat-svg text {
+.automate-svg .pointe-chemin {
+  fill: var(--chemin);
+}
+
+.automate-svg .pointe-impasse {
+  fill: var(--erreur);
+}
+
+.automate-svg .etiquette {
   fill: var(--texte);
-  font-family: var(--monospace);
   font-size: 13px;
   font-weight: 650;
+  font-family: var(--police-mono);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+  stroke-linejoin: round;
 }
 
-.etat-svg.final circle {
-  fill: var(--fond-succes);
-  stroke: var(--succes);
+.automate-svg .etiquette.epsilon {
+  fill: var(--texte-2);
+  font-style: italic;
+  font-family: var(--police);
 }
 
-.etat-svg .cercle-final-interieur {
+.automate-svg .etiquette.chemin {
+  fill: var(--chemin);
+  font-weight: 800;
+}
+
+.automate-svg .etiquette.impasse {
+  fill: var(--erreur);
+  font-weight: 800;
+}
+
+.automate-svg .etiquette-initiale {
+  fill: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.automate-svg .fleche-initiale {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+.automate-svg .etat .cercle {
+  fill: var(--surface);
+  stroke: var(--texte-2);
+  stroke-width: 1.8;
+}
+
+.automate-svg .etat .cercle-interieur {
   fill: none;
-  stroke-width: 1.5;
+  stroke: var(--succes);
+  stroke-width: 1.6;
 }
 
-.etat-svg.puits circle {
-  fill: var(--surface-secondaire);
-  stroke: var(--texte-secondaire);
+.automate-svg .etat .nom-etat {
+  fill: var(--texte);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--police-mono);
+}
+
+.automate-svg .etat .nom-long {
+  font-size: 10.5px;
+}
+
+.automate-svg .etat.initial .cercle {
+  fill: var(--accent-fond);
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
+.automate-svg .etat.final .cercle {
+  fill: var(--succes-fond);
+  stroke: var(--succes);
+  stroke-width: 2.2;
+}
+
+.automate-svg .etat.puits .cercle {
+  fill: var(--surface-2);
+  stroke: var(--puits);
   stroke-dasharray: 4 3;
 }
 
-.etat-svg.initial circle:first-child {
-  fill: var(--fond-accent);
+.automate-svg .etat.puits .nom-etat {
+  fill: var(--texte-3);
 }
 
-.etat-svg.chemin circle {
+.automate-svg .etat.chemin .cercle {
   stroke: var(--chemin);
   stroke-width: 3;
 }
 
-.etat-svg .halo-courant {
-  fill: color-mix(in srgb, var(--chemin) 16%, transparent);
-  stroke: var(--chemin);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-  animation: halo-courant 900ms ease-in-out infinite alternate;
-}
-
-.etat-svg.courant circle:not(.halo-courant) {
+.automate-svg .etat.courant .halo {
+  fill: none;
   stroke: var(--chemin);
   stroke-width: 3;
+  opacity: 0.35;
 }
 
-@keyframes halo-courant {
-  from { opacity: 0.45; }
-  to { opacity: 1; }
+.automate-svg .etat.arrivee-ok .cercle {
+  fill: var(--succes-fond);
+  stroke: var(--succes);
+  stroke-width: 3.2;
 }
 
-.etiquette-transition,
-.etiquette-initiale {
-  fill: var(--texte-secondaire);
-  font-family: var(--monospace);
-  font-size: 12px;
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-linejoin: round;
-  stroke-width: 5px;
+.automate-svg .etat.arrivee-ok .halo {
+  stroke: var(--succes);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .etat-svg .halo-courant {
-    animation: none;
-    opacity: 0.7;
-  }
+.automate-svg .etat.arrivee-ko .cercle {
+  fill: var(--erreur-fond);
+  stroke: var(--erreur);
+  stroke-width: 3.2;
 }
 
-.etiquette-transition.etiquette-epsilon {
-  font-style: italic;
+.automate-svg .etat.arrivee-ko .halo {
+  stroke: var(--erreur);
 }
 
-.etiquette-transition.chemin {
-  fill: var(--chemin);
-  font-weight: 750;
-}
-
-.etiquette-initiale {
-  fill: var(--accent);
-  font-family: var(--police);
-  font-size: 10px;
+.automate-svg .etat.arrivee-ko .nom-etat {
+  fill: var(--erreur);
 }

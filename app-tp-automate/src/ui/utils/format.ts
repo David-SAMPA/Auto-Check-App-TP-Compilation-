@@ -12,9 +12,15 @@ export function nomEtatAffiche(auto: Automate, id: EtatId): string {
   return auto.etats.find((etat) => etat.id === id)?.nom ?? String(id)
 }
 
-export function expliquerRefus(auto: Automate, etatFinal: EtatId): string {
-  const nom = nomEtatAffiche(auto, etatFinal)
-  const etatsFinaux = auto.finaux.map((id) => nomEtatAffiche(auto, id))
-  const listeFinaux = etatsFinaux.length > 0 ? etatsFinaux.join(', ') : 'aucun état'
-  return `Le mot a été lu jusqu’au bout, mais il se termine dans l’état « ${nom} ». Cet état n’est pas un état d’acceptation. Pour être accepté, le mot devait se terminer dans : ${listeFinaux}.`
+export function ordinal(rang: number): string {
+  return rang === 1 ? '1re' : `${rang}e`
+}
+
+export function pluriel(nombre: number, singulier: string, plurielForme = `${singulier}s`): string {
+  return `${nombre} ${nombre > 1 ? plurielForme : singulier}`
+}
+
+export function listeEnFrancais(elements: string[]): string {
+  if (elements.length <= 1) return elements.join('')
+  return `${elements.slice(0, -1).join(', ')} et ${elements.at(-1) ?? ''}`
 }

@@ -1,25 +1,45 @@
 import type { VueAutomate } from '../../state/appState'
 import { element } from '../utils/dom'
+import { pluriel } from '../utils/format'
 
-export function creerOnglets(active: VueAutomate, changer: (vue: VueAutomate) => void): HTMLElement {
-  const nav = element('div', { classe: 'onglets', attributs: { role: 'tablist', 'aria-label': 'Vue de l’automate' } })
-  const vues: VueAutomate[] = ['AFN-ε', 'AFD', 'AFD minimal']
-  for (const vue of vues) {
-    const onglet = element('button', {
+export interface DescriptionOnglet {
+  vue: VueAutomate
+  methode: string
+  etats: number
+}
+
+// Onglets AFN-ε / AFD / AFD minimal présentés comme les étapes de la chaîne de construction.
+export function creerOnglets(
+  onglets: DescriptionOnglet[],
+  active: VueAutomate,
+  changer: (vue: VueAutomate) => void,
+): HTMLElement {
+  const nav = element('div', { classe: 'onglets', attributs: { role: 'tablist', 'aria-label': 'Choisir l’automate affiché' } })
+  onglets.forEach((onglet, index) => {
+    const bouton = element('button', {
       classe: 'onglet',
-      texte: vue,
-      attributs: { type: 'button', role: 'tab', 'aria-selected': String(active === vue), tabindex: active === vue ? '0' : '-1' },
+      attributs: {
+        type: 'button', role: 'tab', id: `onglet-${index}`, 'aria-controls': 'panneau-automate',
+        'aria-selected': String(active === onglet.vue), tabindex: active === onglet.vue ? '0' : '-1',
+      },
     })
-    onglet.addEventListener('click', () => changer(vue))
-    onglet.addEventListener('keydown', (event) => {
-      if (!(event instanceof KeyboardEvent) || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    bouton.append(
+      element('span', { classe: 'onglet-numero', texte: String(index + 1), attributs: { 'aria-hidden': 'true' } }),
+      element('span', { classe: 'onglet-titre', texte: onglet.vue }),
+      element('span', { classe: 'onglet-detail', texte: `${pluriel(onglet.etats, 'état')} · ${onglet.methode}` }),
+    )
+    bouton.addEventListener('click', () => changer(onglet.vue))
+    bouton.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
       event.preventDefault()
-      const index = vues.indexOf(vue)
-      const prochain = vues[(index + (event.key === 'ArrowRight' ? 1 : vues.length - 1)) % vues.length]
-      if (prochain) changer(prochain)
-      nav.querySelectorAll<HTMLButtonElement>('[role="tab"]')[vues.indexOf(prochain ?? vue)]?.focus()
+      const cible = event.key === 'Home' ? 0
+        : event.key === 'End' ? onglets.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : onglets.length - 1)) % onglets.length
+      const prochain = onglets[cible]
+      if (prochain) changer(prochain.vue)
+      requestAnimationFrame(() => document.getElementById(`onglet-${cible}`)?.focus())
     })
-    nav.append(onglet)
-  }
+    nav.append(bouton)
+  })
   return nav
 }

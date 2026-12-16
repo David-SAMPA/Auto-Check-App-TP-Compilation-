@@ -1,11 +1,14 @@
 import type { Noeud, Symbole } from '../model/types'
 import {
+  erreurCaractereInconnu,
   erreurOperateurSansOperande,
   erreurParenthesesVides,
   erreurParentheseNonFermee,
   erreurParentheseNonOuverte,
   erreurSyntaxe,
   erreurUnionSansOperande,
+  SYMBOLE_UNION,
+  SYMBOLES_RESERVES,
 } from './erreurs'
 import { tokeniser, type Jeton } from './tokeniser'
 
@@ -41,7 +44,7 @@ class Analyseur {
 
   private expression(): Noeud {
     let gauche = this.terme()
-    while (this.courant()?.valeur === '|') {
+    while (this.courant()?.valeur === SYMBOLE_UNION) {
       const union = this.avancer()
       if (!this.estDebutFacteur(this.courant())) throw new EchecAnalyse(erreurUnionSansOperande(union.position))
       gauche = { type: 'union', gauche, droite: this.terme() }
@@ -55,7 +58,7 @@ class Analyseur {
       if (jeton && ['*', '+', '?'].includes(jeton.valeur)) {
         throw new EchecAnalyse(erreurOperateurSansOperande(jeton.valeur, jeton.position))
       }
-      if (jeton?.valeur === '|') throw new EchecAnalyse(erreurUnionSansOperande(jeton.position))
+      if (jeton?.valeur === SYMBOLE_UNION) throw new EchecAnalyse(erreurUnionSansOperande(jeton.position))
       if (jeton?.valeur === ')') throw new EchecAnalyse(erreurParentheseNonOuverte(jeton.position))
       throw new EchecAnalyse(erreurSyntaxe(jeton?.position ?? 1))
     }
@@ -101,12 +104,15 @@ class Analyseur {
       throw new EchecAnalyse(erreurOperateurSansOperande(jeton.valeur, jeton.position))
     }
     if (jeton.valeur === ')') throw new EchecAnalyse(erreurParentheseNonOuverte(jeton.position))
-    if (jeton.valeur === '|') throw new EchecAnalyse(erreurUnionSansOperande(jeton.position))
+    if (jeton.valeur === SYMBOLE_UNION) throw new EchecAnalyse(erreurUnionSansOperande(jeton.position))
+    if (!SYMBOLES_RESERVES.has(jeton.valeur)) throw new EchecAnalyse(erreurCaractereInconnu(jeton.valeur, jeton.position))
     throw new EchecAnalyse(erreurSyntaxe(jeton.position))
   }
 
+  // Un caractère inconnu est traité comme un début de facteur : base() le signale à sa position,
+  // ce qui garantit que la première erreur de gauche à droite est rapportée.
   private estDebutFacteur(jeton: Jeton | undefined): boolean {
-    return Boolean(jeton && (jeton.valeur === '(' || jeton.valeur === 'ε' || this.alphabet.includes(jeton.valeur)))
+    return Boolean(jeton && (jeton.valeur === '(' || jeton.valeur === 'ε' || !SYMBOLES_RESERVES.has(jeton.valeur)))
   }
 
   private courant(): Jeton | undefined {

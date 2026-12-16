@@ -1,254 +1,217 @@
 import { construireTout } from '../algo/pipeline'
+import { symbolesHorsAlphabet } from '../algo/reconnaissance/diagnostic'
 import { verdict } from '../algo/reconnaissance/verdict'
-import { validerAlphabet, validerExpression } from '../regex/validateur'
-import { creerEtatInitial, creerMagasin, type Theme, type VueAutomate, type VitesseSimulation } from '../state/appState'
-import { creerMessage } from './composants/message'
-import { creerStepper } from './composants/stepper'
+import { creerEtatInitial, creerMagasin, type AppState, type Theme } from '../state/appState'
+import { creerMarque } from './composants/logo'
+import { creerStepper, type NumeroEtape } from './composants/stepper'
 import { creerThemeToggle } from './composants/themeToggle'
 import { creerEcranAutomates } from './ecrans/ecranAutomates'
 import { creerEcranLangage } from './ecrans/ecranLangage'
 import { creerEcranTest } from './ecrans/ecranTest'
-import { element, bouton } from './utils/dom'
+import { bouton, element } from './utils/dom'
+
+const CLE_THEME = 'auto-check-theme'
+const DELAI_LECTURE = 750
 
 function lireThemeInitial(): Theme {
   try {
-    const memorise = localStorage.getItem('auto-check-theme')
+    const memorise = localStorage.getItem(CLE_THEME)
     if (memorise === 'light' || memorise === 'dark') return memorise
   } catch {
-    // Le thème système reste disponible si le stockage est désactivé.
+    // Stockage indisponible : on suit la préférence du système.
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-function themeValide(alphabet: string, expression: string): boolean {
-  const resultatAlphabet = validerAlphabet(alphabet)
-  return resultatAlphabet.ok && validerExpression(expression, resultatAlphabet.symboles).ok
+function memoriserTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(CLE_THEME, theme)
+  } catch {
+    // La préférence ne sera simplement pas conservée.
+  }
 }
 
 export function monterApplication(conteneur: HTMLElement): void {
   const magasin = creerMagasin(creerEtatInitial(lireThemeInitial()))
-  let minuteurSimulation: number | undefined
-  const delaisSimulation: Record<VitesseSimulation, number> = { lent: 1400, normal: 850, rapide: 400 }
+  let minuteur: number | undefined
+  let entete: HTMLElement | null = null
 
-  const arreterSimulation = (): void => {
-    if (minuteurSimulation !== undefined) {
-      window.clearInterval(minuteurSimulation)
-      minuteurSimulation = undefined
+  const arreterLecture = (): void => {
+    if (minuteur !== undefined) window.clearInterval(minuteur)
+    minuteur = undefined
+  }
+
+  const accessible = (etat: AppState) => (etape: NumeroEtape): boolean => etape === 1 || etat.resultat !== null
+
+  const allerA = (etape: NumeroEtape): void => {
+    arreterLecture()
+    magasin.modifier({ etape, lectureActive: false, progression: null })
+    rendre(true)
+  }
+
+  const creerEntete = (etat: AppState): HTMLElement => {
+    const barre = element('header', { classe: 'entete-app' })
+    const interieur = element('div', { classe: 'entete-interieur' })
+    interieur.append(
+      creerMarque(),
+      creerStepper(etat.etape, accessible(etat), allerA),
+      creerThemeToggle(etat.theme, () => {
+        const theme: Theme = magasin.lire().theme === 'dark' ? 'light' : 'dark'
+        memoriserTheme(theme)
+        magasin.modifier({ theme })
+        rendre()
+      }),
+    )
+    barre.append(interieur)
+    return barre
+  }
+
+  const tester = (mot: string): void => {
+    arreterLecture()
+    const courant = magasin.lire()
+    if (!courant.resultat) return
+    const miseAJour: Partial<AppState> = { motSaisi: mot, motTeste: mot, progression: null, lectureActive: false }
+    if (symbolesHorsAlphabet(mot, courant.resultat.alphabet).length === 0) {
+      const resultatMot = verdict(courant.resultat.afdComplet, mot)
+      if (!('erreur' in resultatMot)) {
+        miseAJour.historique = [
+          { mot, accepte: resultatMot.accepte },
+          ...courant.historique.filter((entree) => entree.mot !== mot),
+        ].slice(0, 20)
+      }
     }
+    magasin.modifier(miseAJour)
+    rendre()
   }
 
-  const demarrerSimulation = (): void => {
-    arreterSimulation()
-    minuteurSimulation = window.setInterval(() => {
-      const courant = magasin.lire()
-      const total = courant.resultatMot?.chemin.transitions.length ?? 0
-      if (!courant.simulationActive || total === 0 || courant.progression >= total) {
-        arreterSimulation()
-        if (courant.simulationActive) magasin.modifier({ simulationActive: false })
-        rendre()
-        return
+  const rejouer = (): void => {
+    arreterLecture()
+    const longueur = [...(magasin.lire().motTeste ?? '')].length
+    if (longueur === 0) return
+    magasin.modifier({ progression: 0, lectureActive: true })
+    rendre()
+    minuteur = window.setInterval(() => {
+      const etat = magasin.lire()
+      const suivante = (etat.progression ?? longueur) + 1
+      if (suivante >= longueur) {
+        arreterLecture()
+        magasin.modifier({ progression: null, lectureActive: false })
+      } else {
+        magasin.modifier({ progression: suivante })
       }
-      const progression = courant.progression + 1
-      const terminee = progression >= total
-      magasin.modifier({ progression, simulationActive: !terminee })
-      if (terminee) arreterSimulation()
       rendre()
-    }, delaisSimulation[magasin.lire().vitesseSimulation])
+    }, DELAI_LECTURE)
   }
 
-  const avancerUnPas = (): void => {
-    arreterSimulation()
-    const courant = magasin.lire()
-    const total = courant.resultatMot?.chemin.transitions.length ?? 0
-    magasin.modifier({ progression: Math.min(total, courant.progression + 1), simulationActive: false })
-    rendre()
+  const creerPied = (etat: AppState): HTMLElement | null => {
+    if (etat.etape === 1) return null
+    const barre = element('nav', { classe: 'barre-actions', attributs: { 'aria-label': 'Navigation entre les étapes' } })
+    const interieur = element('div', { classe: 'barre-actions-interieur' })
+    if (etat.etape === 2) {
+      interieur.append(
+        bouton('← Modifier le langage', 'bouton bouton-secondaire', () => allerA(1)),
+        bouton('Tester un mot →', 'bouton bouton-primaire', () => allerA(3)),
+      )
+    } else {
+      interieur.append(
+        bouton('← Automates', 'bouton bouton-secondaire', () => allerA(2)),
+        bouton('Nouveau langage ↺', 'bouton bouton-primaire', () => {
+          arreterLecture()
+          magasin.modifier(creerEtatInitial(magasin.lire().theme))
+          rendre(true)
+        }),
+      )
+    }
+    barre.append(interieur)
+    return barre
   }
 
-  const reculerUnPas = (): void => {
-    arreterSimulation()
-    const courant = magasin.lire()
-    magasin.modifier({ progression: Math.max(0, courant.progression - 1), simulationActive: false })
-    rendre()
-  }
-
-  const recommencerSimulation = (): void => {
-    const courant = magasin.lire()
-    const total = courant.resultatMot?.chemin.transitions.length ?? 0
-    magasin.modifier({ progression: 0, simulationActive: total > 0 })
-    rendre()
-    if (total > 0) demarrerSimulation()
-  }
-
-  const rendre = (): void => {
-    const etat = magasin.lire()
-    document.documentElement.dataset.theme = etat.theme
-    const coquille = element('div', { classe: 'app-shell' })
-
-    const entete = element('header', { classe: 'entete-app' })
-    const marque = element('div', { classe: 'marque' })
-    marque.append(
-      element('span', { classe: 'marque-symbole', texte: 'A·C', attributs: { 'aria-hidden': 'true' } }),
-      element('span', { classe: 'marque-nom', texte: 'Auto-Check' }),
-    )
-    const valide = etat.resultat !== null
-    const stepper = creerStepper(etat.etape, valide, (etape) => {
-      if (etape === 1 || valide) {
-        arreterSimulation()
-        magasin.modifier({ etape })
-        rendre()
-      }
-    })
-    entete.append(marque, stepper, creerThemeToggle(etat.theme, () => {
-      const theme: Theme = etat.theme === 'dark' ? 'light' : 'dark'
-      try {
-        localStorage.setItem('auto-check-theme', theme)
-      } catch {
-        // La préférence ne persiste pas si le stockage du navigateur est indisponible.
-      }
-      magasin.modifier({ theme })
-      rendre()
-    }))
-
-    const principal = element('main', { classe: 'contenu-principal' })
-    const actions = element('footer', { classe: 'barre-actions', attributs: { 'aria-label': 'Navigation du parcours' } })
-    const precedent = bouton('← Précédent', 'bouton-secondaire action-precedente', () => {
-      if (etat.etape > 1) {
-        arreterSimulation()
-        magasin.modifier({ etape: etat.etape === 3 ? 2 : 1 })
-        rendre()
-      }
-    })
-    precedent.disabled = etat.etape === 1
-    const aideAction = element('p', { classe: 'aide-action' })
-    const suivant = bouton(
-      etat.etape === 1 ? 'Construire l’automate →' : etat.etape === 2 ? 'Tester un mot →' : 'Nouveau langage ↺',
-      'bouton-primaire action-suivante',
-      () => {
-        const courant = magasin.lire()
-        if (courant.etape === 1) {
-          document.querySelector<HTMLFormElement>('#form-langage')?.requestSubmit()
-          return
-        }
-        if (courant.etape === 2) {
-          magasin.modifier({ etape: 3, mot: '', resultatMot: null, erreurMot: null, progression: 0, simulationActive: false })
-          rendre()
-          return
-        }
-        arreterSimulation()
-        magasin.modifier(creerEtatInitial(courant.theme))
-        rendre()
-      },
-    )
-    suivant.disabled = etat.etape === 1 && !themeValide(etat.alphabetSaisie, etat.expression)
-    if (etat.etape === 1) aideAction.textContent = 'Saisissez un alphabet et une expression valides pour continuer.'
-    actions.append(precedent, aideAction, suivant)
-
-    if (etat.etape === 1) {
-      principal.append(creerEcranLangage({
+  const creerContenu = (etat: AppState): HTMLElement => {
+    if (etat.etape === 1 || !etat.resultat) {
+      return creerEcranLangage({
         alphabet: etat.alphabetSaisie,
         expression: etat.expression,
-        changer: (alphabet, expression) => magasin.modifier({ alphabetSaisie: alphabet, expression, resultat: null }),
-        validite: (estValide) => {
-          suivant.disabled = !estValide
-          aideAction.hidden = estValide
+        changer: (alphabetSaisie, expression) => {
+          const courant = magasin.lire()
+          if (courant.alphabetSaisie === alphabetSaisie && courant.expression === expression) return
+          const avaitResultat = courant.resultat !== null
+          magasin.modifier({ alphabetSaisie, expression, resultat: null, motTeste: null, motSaisi: '', historique: [] })
+          if (avaitResultat) rafraichirEntete()
         },
+        validite: () => undefined,
         construire: () => {
           const courant = magasin.lire()
           const resultat = construireTout(courant.alphabetSaisie, courant.expression)
           if (!resultat.ok) return
           magasin.modifier({ resultat, etape: 2, vueAutomate: 'AFD minimal', masquerPuits: false, zoom: 1 })
-          rendre()
+          rendre(true)
         },
-      }))
-    } else if (etat.resultat) {
-      const resultat = etat.resultat
-      if (etat.etape === 2) {
-        principal.append(creerEcranAutomates({
-          resultat,
-          expression: etat.expression,
-          vue: etat.vueAutomate,
-          masquerPuits: etat.masquerPuits,
-          zoom: etat.zoom,
-          changerVue: (vue: VueAutomate) => {
-            magasin.modifier({ vueAutomate: vue })
-            rendre()
-          },
-          changerMasquage: (masquerPuits) => {
-            magasin.modifier({ masquerPuits })
-            rendre()
-          },
-          changerZoom: (zoom) => {
-            magasin.modifier({ zoom })
-            rendre()
-          },
-        }))
-      } else {
-        principal.append(creerEcranTest({
-          resultat,
-          expression: etat.expression,
-          mot: etat.mot,
-          resultatMot: etat.resultatMot,
-          erreurMot: etat.erreurMot,
-          historique: etat.historique,
-          progression: etat.progression,
-          simulationActive: etat.simulationActive,
-          vitesseSimulation: etat.vitesseSimulation,
-          changerVitesse: (vitesseSimulation) => {
-            const active = magasin.lire().simulationActive
-            magasin.modifier({ vitesseSimulation })
-            rendre()
-            if (active) demarrerSimulation()
-          },
-          basculerSimulation: () => {
-            const courant = magasin.lire()
-            const total = courant.resultatMot?.chemin.transitions.length ?? 0
-            if (courant.simulationActive) {
-              arreterSimulation()
-              magasin.modifier({ simulationActive: false })
-              rendre()
-            } else if (courant.progression < total) {
-              magasin.modifier({ simulationActive: true })
-              rendre()
-              demarrerSimulation()
-            }
-          },
-          avancer: avancerUnPas,
-          reculer: reculerUnPas,
-          recommencer: recommencerSimulation,
-          tester: (mot) => {
-            arreterSimulation()
-            const resultatMot = verdict(resultat.afdComplet, mot)
-            if ('erreur' in resultatMot) {
-              magasin.modifier({ mot, erreurMot: resultatMot.erreur, resultatMot: null, progression: 0, simulationActive: false })
-            } else {
-              const historique = [
-                { mot, accepte: resultatMot.accepte },
-                ...magasin.lire().historique.filter((entree) => entree.mot !== mot),
-              ].slice(0, 20)
-              const total = resultatMot.chemin.transitions.length
-              magasin.modifier({
-                mot,
-                erreurMot: null,
-                resultatMot,
-                historique,
-                progression: 0,
-                simulationActive: total > 0,
-              })
-              rendre()
-              if (total > 0) demarrerSimulation()
-              return
-            }
-            rendre()
-          },
-        }))
-      }
-    } else {
-      principal.append(creerMessage('info', 'Commencez par définir un alphabet et une expression.'))
+      })
     }
+    const resultat = etat.resultat
+    if (etat.etape === 2) {
+      return creerEcranAutomates({
+        resultat,
+        expression: etat.expression,
+        vue: etat.vueAutomate,
+        masquerPuits: etat.masquerPuits,
+        zoom: etat.zoom,
+        changerVue: (vueAutomate) => { magasin.modifier({ vueAutomate, zoom: 1 }); rendre() },
+        changerMasquage: (masquerPuits) => { magasin.modifier({ masquerPuits }); rendre() },
+        changerZoom: (zoom) => { magasin.modifier({ zoom }); rendre() },
+      })
+    }
+    return creerEcranTest({
+      resultat,
+      expression: etat.expression,
+      motSaisi: etat.motSaisi,
+      motTeste: etat.motTeste,
+      automateTest: etat.automateTest,
+      progression: etat.progression,
+      lectureActive: etat.lectureActive,
+      historique: etat.historique,
+      saisir: (motSaisi) => magasin.modifier({ motSaisi }),
+      tester,
+      changerAutomate: (automateTest) => { arreterLecture(); magasin.modifier({ automateTest, lectureActive: false, progression: null }); rendre() },
+      rejouer,
+      pause: () => { arreterLecture(); magasin.modifier({ lectureActive: false }); rendre() },
+      allerA: (progression) => { arreterLecture(); magasin.modifier({ progression, lectureActive: false }); rendre() },
+      modifierLangage: () => allerA(1),
+    })
+  }
 
-    const pied = element('p', { classe: 'pied-app', texte: 'Auto-Check · Calculs locaux, sans connexion réseau' })
-    coquille.append(entete, principal, actions, pied)
+  const rafraichirEntete = (): void => {
+    const nouvel = creerEntete(magasin.lire())
+    entete?.replaceWith(nouvel)
+    entete = nouvel
+  }
+
+  // Re-rendu complet ; le focus clavier est conservé sur l'élément de même identifiant.
+  const rendre = (changementEcran = false): void => {
+    const etat = magasin.lire()
+    document.documentElement.dataset.theme = etat.theme
+    const actif = document.activeElement instanceof HTMLElement ? document.activeElement.id : ''
+    const coquille = element('div', { classe: `app-shell etape-${etat.etape}` })
+    entete = creerEntete(etat)
+    const principal = element('main', { classe: 'contenu-principal', attributs: { id: 'contenu' } })
+    principal.append(creerContenu(etat))
+    const piedPage = element('footer', { classe: 'pied-app' })
+    piedPage.append(element('p', { texte: 'Auto-Check · TP Langages formels et compilation · Tous les calculs sont faits localement, sans connexion réseau.' }))
+    const lienEvitement = element('a', { classe: 'lien-evitement', texte: 'Aller au contenu', attributs: { href: '#contenu' } })
+    coquille.append(lienEvitement, entete, principal)
+    const pied = creerPied(etat)
+    if (pied) coquille.append(pied)
+    coquille.append(piedPage)
     conteneur.replaceChildren(coquille)
+
+    if (changementEcran) {
+      window.scrollTo({ top: 0 })
+      const titre = principal.querySelector<HTMLElement>('h1')
+      titre?.setAttribute('tabindex', '-1')
+      titre?.focus({ preventScroll: true })
+    } else if (actif) {
+      document.getElementById(actif)?.focus({ preventScroll: true })
+    }
   }
 
   rendre()

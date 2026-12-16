@@ -1,15 +1,14 @@
-import type { ResultatPipeline } from '../../algo/pipeline'
-import type { VueAutomate } from '../../state/appState'
-import { creerLegende } from '../composants/legende'
+import type { ResultatConstruit, VueAutomate } from '../../state/appState'
+import { creerLegende, type ElementLegende } from '../composants/legende'
 import { creerMessage } from '../composants/message'
 import { creerOnglets } from '../composants/onglets'
 import { creerTableTransitions } from '../composants/tableTransitions'
 import { dessinerAutomate } from '../dessin/dessinAutomate'
-import { element, bouton } from '../utils/dom'
-import { formaterEnsemble } from '../utils/format'
+import { bouton, element } from '../utils/dom'
+import { formaterEnsemble, pluriel } from '../utils/format'
 
 export interface EntreeAutomates {
-  resultat: Extract<ResultatPipeline, { ok: true }>
+  resultat: ResultatConstruit
   expression: string
   vue: VueAutomate
   masquerPuits: boolean
@@ -19,111 +18,193 @@ export interface EntreeAutomates {
   changerZoom: (zoom: number) => void
 }
 
+const EXPLICATIONS: Record<VueAutomate, { titre: string; texte: string }> = {
+  'AFN-ε': {
+    titre: 'Construction de Thompson',
+    texte: 'Chaque opérateur de l’expression devient un petit automate, assemblé aux autres par des transitions ε (spontanées, en pointillés). Cet automate est non déterministe : depuis un état, plusieurs chemins sont possibles.',
+  },
+  AFD: {
+    titre: 'Déterminisation par sous-ensembles',
+    texte: 'Chaque état A, B, C… regroupe un ensemble d’états de l’AFN-ε (ε-fermeture, puis Transiter). Pour chaque lettre, il n’y a plus qu’une seule flèche possible : c’est cet automate, complété si besoin, qui sert à tester les mots.',
+  },
+  'AFD minimal': {
+    titre: 'Minimisation par partitions successives',
+    texte: 'On sépare d’abord états finaux et non finaux (Π0), puis on découpe chaque groupe tant que ses états ne réagissent pas de la même façon à chaque lettre. Chaque groupe stable devient un état q0, q1… Le langage reconnu est inchangé.',
+  },
+}
+
+function carte(titre: string, id: string): HTMLElement {
+  const section = element('section', { classe: 'carte', attributs: { 'aria-labelledby': id } })
+  section.append(element('h2', { classe: 'carte-titre', texte: titre, attributs: { id } }))
+  return section
+}
+
 export function creerEcranAutomates(entree: EntreeAutomates): HTMLElement {
-  const { resultat } = entree
+  const { resultat, vue } = entree
   const ecran = element('section', { classe: 'ecran ecran-automates', attributs: { 'aria-labelledby': 'titre-automates' } })
-  const introduction = element('header', { classe: 'entete-ecran entete-compacte' })
-  const langageRappel = element('p', { classe: 'langage-rappel' })
-  langageRappel.append(
-    element('span', { texte: 'Expression' }),
-    element('code', { texte: entree.expression }),
-    element('span', { texte: `Symboles : ${resultat.alphabet.join(', ')}` }),
+
+  const entete = element('header', { classe: 'entete-ecran entete-ligne' })
+  const textes = element('div')
+  textes.append(
+    element('p', { classe: 'surtitre', texte: 'Étape 2 sur 3 · Automates' }),
+    element('h1', { texte: 'Les automates de votre langage', attributs: { id: 'titre-automates' } }),
   )
-  introduction.append(
-    element('p', { classe: 'surtitre', texte: 'VOTRE AUTOMATE · ÉTAPE 2 SUR 3' }),
-    element('h1', { texte: 'Voici votre automate', attributs: { id: 'titre-automates' } }),
-    langageRappel,
+  const rappel = element('p', { classe: 'rappel-langage' })
+  rappel.append(
+    element('span', { classe: 'texte-discret', texte: 'Langage' }),
+    element('code', { classe: 'rappel-expression', texte: entree.expression }),
+    element('span', { classe: 'texte-discret', texte: `sur Σ = { ${resultat.alphabet.join(', ')} }` }),
   )
+  textes.append(rappel)
+
+  const resume = element('div', { classe: 'chiffres', attributs: { 'aria-label': 'Nombre d’états à chaque étape' } })
+  for (const [valeur, libelle] of [
+    [resultat.resume.etatsAfn, 'AFN-ε'],
+    [resultat.resume.etatsAfdComplet, resultat.puitsAjoute ? 'AFD complété' : 'AFD'],
+    [resultat.resume.etatsMinimal, 'AFD minimal'],
+  ] as const) {
+    const chiffre = element('div', { classe: 'chiffre' })
+    chiffre.append(element('span', { classe: 'chiffre-valeur', texte: String(valeur) }), element('span', { classe: 'chiffre-libelle', texte: `${libelle}` }))
+    resume.append(chiffre)
+  }
+  entete.append(textes, resume)
+  ecran.append(entete)
+
+  ecran.append(element('p', {
+    classe: 'phrase-resume',
+    texte: `${pluriel(resultat.resume.etatsAfdComplet, 'état')} → ${pluriel(resultat.resume.etatsMinimal, 'état')} après minimisation. `
+      + (resultat.resume.etatsAfdComplet === resultat.resume.etatsMinimal
+        ? 'L’AFD était déjà minimal.'
+        : `${resultat.resume.etatsAfdComplet - resultat.resume.etatsMinimal} état(s) équivalent(s) fusionné(s).`),
+  }))
+
   if (resultat.puitsAjoute) {
-    ecran.append(creerMessage('attention', 'Une transition manquante est dirigée vers p, un état de secours qui permet de compléter l’automate.'))
+    ecran.append(creerMessage(
+      'attention',
+      'Certaines lettres n’avaient aucune transition depuis certains états. Elles mènent maintenant vers p, un état non final qui boucle sur lui-même : un mot qui y entre ne peut plus être accepté.',
+      undefined,
+      'AFD complété : état puits p ajouté',
+    ))
   }
 
-  const onglets = creerOnglets(entree.vue, entree.changerVue)
-  const automate = entree.vue === 'AFN-ε' ? resultat.afnEpsilon
-    : entree.vue === 'AFD' ? resultat.afdComplet : resultat.afdMinimal
-  const explicationsVues: Record<VueAutomate, string> = {
-    'AFN-ε': 'La première version est construite directement à partir de votre expression.',
-    AFD: 'Cette version lit une lettre à la fois et possède une transition pour chaque symbole.',
-    'AFD minimal': 'Cette version regroupe les états équivalents : elle reconnaît le même langage avec moins d’états.',
-  }
-  const explicationVue = element('p', { classe: 'explication-vue', texte: explicationsVues[entree.vue] })
-  const panneauDessin = element('section', { classe: 'panneau-dessin', attributs: { 'aria-label': `Dessin ${automate.type}` } })
-  const barreDessin = element('div', { classe: 'barre-dessin' })
-  barreDessin.append(element('h2', { texte: entree.vue === 'AFD minimal' ? 'Automate minimal' : automate.type }))
-  const commandesZoom = element('div', { classe: 'commandes-zoom', attributs: { 'aria-label': 'Zoom du dessin' } })
-  const boutonMoins = bouton('−', 'bouton-icone', () => entree.changerZoom(Math.max(0.65, entree.zoom - 0.15)))
-  boutonMoins.setAttribute('aria-label', 'Réduire le dessin')
-  const pourcentage = element('span', { classe: 'zoom-valeur', texte: `${Math.round(entree.zoom * 100)} %`, attributs: { 'aria-live': 'polite' } })
-  const boutonPlus = bouton('+', 'bouton-icone', () => entree.changerZoom(Math.min(1.8, entree.zoom + 0.15)))
-  boutonPlus.setAttribute('aria-label', 'Agrandir le dessin')
-  const boutonReset = bouton('Réinitialiser', 'bouton-secondaire bouton-reset', () => entree.changerZoom(1))
-  commandesZoom.append(boutonMoins, pourcentage, boutonPlus, boutonReset)
-  barreDessin.append(commandesZoom)
-  const zoneGraphique = element('div', { classe: 'zone-graphique', attributs: { tabindex: '0', 'aria-label': 'Automate, défilement horizontal possible' } })
-  const dessin = dessinerAutomate(automate, { masquerPuits: entree.masquerPuits && entree.vue !== 'AFN-ε' })
-  dessin.style.width = `${Math.max(300, dessin.viewBox.baseVal.width * entree.zoom)}px`
-  dessin.style.height = 'auto'
-  zoneGraphique.append(dessin)
-  panneauDessin.append(barreDessin, explicationVue, zoneGraphique, creerLegende())
+  ecran.append(creerOnglets([
+    { vue: 'AFN-ε', methode: 'Thompson', etats: resultat.resume.etatsAfn },
+    { vue: 'AFD', methode: resultat.puitsAjoute ? 'sous-ensembles + puits' : 'sous-ensembles', etats: resultat.resume.etatsAfdComplet },
+    { vue: 'AFD minimal', methode: 'partitions', etats: resultat.resume.etatsMinimal },
+  ], vue, entree.changerVue))
 
-  const panneauInfos = element('aside', { classe: 'panneau-infos', attributs: { 'aria-label': 'Détails de l’automate' } })
-  const sectionTable = element('section', { classe: 'bloc-infos' })
-  sectionTable.append(
-    element('h2', { texte: 'Que fait chaque lettre ?' }),
-    element('p', { classe: 'aide-champ', texte: 'Chaque ligne est un état. La colonne d’une lettre indique où l’automate va quand il la lit.' }),
-    creerTableTransitions(automate),
+  const automate = vue === 'AFN-ε' ? resultat.afnEpsilon : vue === 'AFD' ? resultat.afdComplet : resultat.afdMinimal
+  const panneau = element('div', { classe: 'grille-automates', attributs: { id: 'panneau-automate', role: 'tabpanel' } })
+
+  // Colonne dessin
+  const carteDessin = element('section', { classe: 'carte carte-dessin', attributs: { 'aria-labelledby': 'titre-dessin' } })
+  const barre = element('div', { classe: 'carte-entete' })
+  const titreDessin = element('div')
+  titreDessin.append(
+    element('h2', { classe: 'carte-titre', texte: vue === 'AFD' && resultat.puitsAjoute ? 'AFD complété' : vue, attributs: { id: 'titre-dessin' } }),
+    element('p', { classe: 'texte-discret', texte: EXPLICATIONS[vue].titre }),
   )
-  panneauInfos.append(sectionTable)
+  const zoom = element('div', { classe: 'commandes-zoom', attributs: { role: 'group', 'aria-label': 'Zoom du dessin' } })
+  const moins = bouton('−', 'bouton-icone', () => entree.changerZoom(Math.max(0.5, Math.round((entree.zoom - 0.2) * 10) / 10)))
+  moins.setAttribute('aria-label', 'Réduire le dessin')
+  moins.disabled = entree.zoom <= 0.5
+  const plus = bouton('+', 'bouton-icone', () => entree.changerZoom(Math.min(2, Math.round((entree.zoom + 0.2) * 10) / 10)))
+  plus.setAttribute('aria-label', 'Agrandir le dessin')
+  plus.disabled = entree.zoom >= 2
+  const reinitialiser = bouton('Ajuster', 'bouton bouton-discret', () => entree.changerZoom(1))
+  reinitialiser.setAttribute('aria-label', 'Réinitialiser le zoom')
+  zoom.append(moins, element('span', { classe: 'zoom-valeur', texte: `${Math.round(entree.zoom * 100)} %`, attributs: { 'aria-live': 'polite' } }), plus, reinitialiser)
+  barre.append(titreDessin, zoom)
 
-  if (entree.vue === 'AFD') {
-    const composition = element('section', { classe: 'bloc-infos' })
-    composition.append(element('h2', { texte: 'Composition des états' }))
-    const liste = element('ul', { classe: 'liste-composition' })
-    for (const etat of automate.etats) {
-      const ligne = element('li')
-      ligne.append(element('strong', { texte: `${etat.nom} = ` }), element('code', { texte: formaterEnsemble(etat.contenu ?? []) }))
-      liste.append(ligne)
-    }
-    composition.append(liste)
-    panneauInfos.append(composition)
+  const zone = element('div', {
+    classe: 'zone-dessin', attributs: { tabindex: '0', role: 'region', 'aria-label': 'Dessin de l’automate (défilable si nécessaire)' },
+  })
+  const dessin = dessinerAutomate(automate, { masquerPuits: entree.masquerPuits && vue !== 'AFN-ε' })
+  dessin.style.width = `${Math.round(Number(dessin.dataset.largeur ?? 400) * entree.zoom)}px`
+  dessin.style.maxWidth = entree.zoom === 1 ? '100%' : 'none'
+  zone.append(dessin)
+
+  const elementsLegende: ElementLegende[] = ['initial', 'final']
+  if (vue === 'AFN-ε') elementsLegende.push('epsilon')
+  if (vue !== 'AFN-ε' && automate.etats.some((etat) => etat.estPuits)) elementsLegende.push('puits')
+  carteDessin.append(barre, zone, creerLegende(elementsLegende))
+
+  if (resultat.puitsAjoute && vue !== 'AFN-ε') {
+    const controle = element('label', { classe: 'case-a-cocher' })
+    const caseMasquer = element('input', { attributs: { type: 'checkbox' } })
+    caseMasquer.checked = entree.masquerPuits
+    caseMasquer.addEventListener('change', () => entree.changerMasquage(caseMasquer.checked))
+    controle.append(caseMasquer, element('span', { texte: 'Masquer l’état puits sur le dessin (il reste dans la table)' }))
+    carteDessin.append(controle)
   }
-  if (entree.vue === 'AFD minimal') {
-    const partitions = element('section', { classe: 'bloc-infos' })
-    partitions.append(
-      element('h2', { texte: 'Comment les états ont été regroupés' }),
-      element('p', { classe: 'aide-champ', texte: 'À chaque étape, les états qui réagissent de la même façon sont réunis. Le dernier groupe est stable.' }),
+  const explication = element('div', { classe: 'encart-explication' })
+  explication.append(element('strong', { texte: EXPLICATIONS[vue].titre }), element('p', { texte: EXPLICATIONS[vue].texte }))
+  carteDessin.append(explication)
+
+  // Colonne détails
+  const details = element('div', { classe: 'colonne-details' })
+  const carteTable = carte(vue === 'AFD' ? 'Table Dtran' : 'Table de transitions δ', 'titre-table')
+  carteTable.append(
+    element('p', { classe: 'texte-discret', texte: 'Ligne = état de départ, colonne = lettre lue, case = état d’arrivée. → marque l’état initial, * les états finaux.' }),
+    creerTableTransitions(automate, { composition: vue !== 'AFN-ε', legende: `Transitions de l’automate ${vue}` }),
+  )
+  details.append(carteTable)
+
+  if (vue === 'AFN-ε') {
+    const carteDonnees = carte('Analyse de l’expression', 'titre-analyse')
+    const liste = element('dl', { classe: 'liste-definitions' })
+    liste.append(
+      element('dt', { texte: 'Forme postfixée' }), element('dd', { classe: 'police-mono', texte: resultat.postfixe }),
+      element('dt', { texte: 'État initial' }), element('dd', { classe: 'police-mono', texte: String(resultat.afnEpsilon.initial) }),
+      element('dt', { texte: 'État final' }), element('dd', { classe: 'police-mono', texte: resultat.afnEpsilon.finaux.join(', ') }),
+      element('dt', { texte: 'Transitions ε' }),
+      element('dd', { texte: String(resultat.afnEpsilon.transitions.filter((transition) => transition.symbole === 'ε').length) }),
     )
+    carteDonnees.append(liste)
+    details.append(carteDonnees)
+  }
+
+  if (vue === 'AFD') {
+    const carteComposition = carte('Composition des états', 'titre-composition')
+    carteComposition.append(element('p', { classe: 'texte-discret', texte: 'Chaque état de l’AFD est un ensemble d’états de l’AFN-ε. Un état est final s’il contient l’état final de l’AFN-ε.' }))
+    const liste = element('ul', { classe: 'liste-composition' })
+    for (const etat of resultat.afdComplet.etats) {
+      const item = element('li', { classe: resultat.afdComplet.finaux.includes(etat.id) ? 'final' : '' })
+      item.append(
+        element('strong', { classe: 'police-mono', texte: etat.nom }),
+        element('code', { texte: etat.estPuits ? 'état puits (ajouté)' : formaterEnsemble(etat.contenu ?? []) }),
+      )
+      liste.append(item)
+    }
+    carteComposition.append(liste)
+    details.append(carteComposition)
+  }
+
+  if (vue === 'AFD minimal') {
+    const cartePartitions = carte('Partitions successives', 'titre-partitions')
+    cartePartitions.append(element('p', { classe: 'texte-discret', texte: 'Π0 sépare états finaux et non finaux. On raffine jusqu’à ce que la partition ne change plus.' }))
     const liste = element('ol', { classe: 'liste-partitions' })
     resultat.partitions.forEach((partition, index) => {
-      const ligne = element('li')
-      ligne.append(element('strong', { texte: `Π${index} ` }), element('span', { texte: partition.map(formaterEnsemble).join(' · ') }))
-      liste.append(ligne)
+      const stable = index === resultat.partitions.length - 1
+      const item = element('li', { classe: stable ? 'stable' : '' })
+      const groupes = element('div', { classe: 'groupes' })
+      for (const groupe of partition) groupes.append(element('code', { classe: 'groupe', texte: formaterEnsemble(groupe) }))
+      item.append(element('span', { classe: 'pi', texte: `Π${index}` }), groupes)
+      if (stable) item.append(element('span', { classe: 'badge badge-succes', texte: `stable : Π${index} = Π${index - 1}` }))
+      liste.append(item)
     })
-    partitions.append(liste)
-    panneauInfos.append(partitions)
+    cartePartitions.append(liste)
+    const correspondance = element('ul', { classe: 'liste-composition' })
+    for (const etat of resultat.afdMinimal.etats) {
+      const item = element('li', { classe: resultat.afdMinimal.finaux.includes(etat.id) ? 'final' : '' })
+      item.append(element('strong', { classe: 'police-mono', texte: etat.nom }), element('code', { texte: formaterEnsemble(etat.contenu ?? []) }))
+      correspondance.append(item)
+    }
+    cartePartitions.append(element('h3', { classe: 'sous-titre', texte: 'États obtenus' }), correspondance)
+    details.append(cartePartitions)
   }
 
-  const resume = element('section', { classe: 'resume-etats', attributs: { 'aria-label': 'Résumé de minimisation' } })
-  resume.append(
-    element('h2', { texte: 'En bref' }),
-    element('p', { texte: `${resultat.resume.etatsAfdComplet} états au départ, ${resultat.resume.etatsMinimal} après simplification.` }),
-    element('p', { classe: 'texte-secondaire', texte: 'Le langage reconnu ne change pas.' }),
-    element('p', { classe: 'texte-secondaire', texte: `Étapes intermédiaires : ${resultat.resume.etatsAfn} états dans le premier automate, puis ${resultat.resume.etatsAfd} dans le déterministe.` }),
-  )
-  panneauInfos.append(resume)
-
-  if (resultat.puitsAjoute) {
-    const controlePuits = element('label', { classe: 'controle-puits' })
-    const casePuits = element('input', { attributs: { type: 'checkbox', checked: String(entree.masquerPuits) } })
-    casePuits.checked = entree.masquerPuits
-    casePuits.addEventListener('change', () => entree.changerMasquage(casePuits.checked))
-    controlePuits.append(casePuits, element('span', { texte: 'Masquer l’état puits dans le dessin' }))
-    panneauInfos.append(controlePuits)
-  }
-
-  const contenu = element('div', { classe: 'grille-automates' })
-  contenu.append(panneauDessin, panneauInfos)
-  ecran.prepend(introduction)
-  ecran.append(onglets, contenu)
+  panneau.append(carteDessin, details)
+  ecran.append(panneau)
   return ecran
 }

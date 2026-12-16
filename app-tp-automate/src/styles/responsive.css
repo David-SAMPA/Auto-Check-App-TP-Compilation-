@@ -1,197 +1,238 @@
+/* Adaptations : mobile (par défaut), tablette (600 px), ordinateur (1024 px), grand écran (1440 px). */
+
+/* Mobile : barre d'étapes compacte (numéros seuls, libellé de l'étape active). */
 @media (max-width: 599px) {
-  .entete-app {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
-    min-height: 64px;
-    padding: 8px 12px;
+  .marque-sous-titre {
+    display: none;
   }
 
-  .marque {
-    gap: 7px;
+  .stepper-item:not(.actif) .stepper-libelle {
+    display: none;
   }
 
-  .marque-symbole {
-    width: 34px;
-    height: 34px;
-  }
-
-  .marque-nom {
-    max-width: 75px;
-    font-size: 13px;
-  }
-
-  .stepper {
-    gap: 2px;
+  .stepper-item:not(.actif) .stepper-bouton {
+    padding: 0 var(--e-1);
+    min-width: 44px;
     justify-content: center;
   }
 
-  .stepper-etape {
-    min-width: 36px;
-    min-height: 40px;
-    padding: 7px;
-    font-size: 0;
+  .stepper-item + .stepper-item::before {
+    width: 8px;
+    margin: 0;
   }
 
-  .stepper-etape::first-letter {
-    font-size: 14px;
+  .carte {
+    padding: var(--e-4);
   }
 
-  .stepper-etape.actif {
-    min-width: 92px;
-    font-size: 13px;
+  .champ-texte {
+    font-size: 16px;
   }
 
-  .theme-toggle {
+  .chiffre-valeur {
+    font-size: 1.3rem;
+  }
+
+  .verdict-icone {
     width: 40px;
     height: 40px;
+    font-size: 1.25rem;
   }
 
-  .contenu-principal {
-    width: min(100% - 24px, 640px);
-    padding: 24px 0 28px;
-  }
-
-  h1 {
-    font-size: 27px;
-  }
-
-  .ecran {
-    gap: 20px;
-  }
-
-  .barre-actions {
-    position: sticky;
-    z-index: 4;
-    bottom: 0;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-    gap: 8px;
-    border-top: 1px solid var(--bordure);
-    background: color-mix(in srgb, var(--surface) 96%, transparent);
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    backdrop-filter: blur(14px);
-  }
-
-  .aide-action {
-    display: none;
-  }
-
-  .action-precedente,
-  .action-suivante {
-    width: 100%;
-    justify-self: stretch;
-    padding-inline: 8px;
-    font-size: 13px;
-  }
-
-  .pied-app {
-    padding-bottom: 12px;
-  }
-
-  .rappel-syntaxe {
-    padding: 13px;
-  }
-
-  .liste-syntaxe {
-    gap: 8px;
-  }
-
-  .liste-syntaxe li {
-    gap: 6px;
-    font-size: 12px;
-  }
-
-  .barre-dessin {
-    align-items: flex-start;
+  .ligne-saisie {
     flex-direction: column;
   }
 
-  .commandes-zoom {
+  .carte-dessin .carte-entete {
+    align-items: flex-start;
+  }
+
+  .segment {
     width: 100%;
   }
 
-  .bouton-reset {
-    margin-left: auto;
-  }
-
-  .panneau-dessin-test .automate-svg {
-    min-width: 520px;
+  .segment-option {
+    flex: 1;
+    padding: 0 var(--e-2);
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 400px) {
   .marque-nom {
     display: none;
   }
-}
 
-@media (min-width: 600px) and (max-width: 1023px) {
-  .contenu-principal {
-    width: min(100% - 48px, 760px);
-    padding-top: 32px;
-  }
-
-  .grille-automates,
-  .grille-test {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .panneau-infos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .resume-etats,
-  .controle-puits {
-    grid-column: 1 / -1;
-  }
-
-  .panneau-dessin-test .automate-svg {
-    min-width: 620px;
+  .entete-interieur {
+    padding: var(--e-2) var(--e-3);
   }
 }
 
-@media (min-width: 1024px) {
+/* Tablette */
+@media (min-width: 600px) {
   .contenu-principal {
-    padding-top: 42px;
+    padding: var(--e-6) var(--e-5) var(--e-8);
   }
 
-  .formulaire-langage {
+  .entete-interieur {
+    padding: var(--e-2) var(--e-5);
+  }
+
+  .barre-actions-interieur {
+    display: flex;
+    justify-content: space-between;
+    padding-left: var(--e-5);
+    padding-right: var(--e-5);
+  }
+
+  .barre-actions-interieur .bouton {
+    min-width: 200px;
+  }
+
+  .grille-langage {
     max-width: 680px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .ecran-langage .entete-ecran {
+    max-width: 680px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .colonne-aide {
+    grid-template-columns: 1fr;
+  }
+
+  .colonne-details {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+/* Ordinateur : deux colonnes */
+@media (min-width: 1024px) {
+  .ecran-langage .entete-ecran,
+  .grille-langage {
+    max-width: none;
+  }
+
+  .grille-langage {
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    gap: var(--e-6);
+  }
+
+  .colonne-aide {
+    position: sticky;
+    top: calc(var(--hauteur-entete) + var(--e-4));
+  }
+
+  .entete-ligne {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .chiffres {
+    min-width: 360px;
   }
 
   .grille-automates {
-    grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
-    align-items: start;
-    gap: 24px;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
   }
 
-  .panneau-dessin {
-    position: sticky;
-    top: 96px;
+  .colonne-details {
+    grid-template-columns: 1fr;
   }
 
   .grille-test {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: start;
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   }
 
-  .panneau-dessin-test {
+  .carte-dessin-test {
     position: sticky;
-    top: 96px;
+    top: calc(var(--hauteur-entete) + var(--e-4));
   }
 
-  .panneau-dessin-test .automate-svg {
-    min-width: 660px;
+  .carte-dessin-test .zone-dessin {
+    max-height: calc(100vh - var(--hauteur-entete) - 330px);
+    min-height: 260px;
   }
 }
 
+/* Grand écran : contenu centré et largeur bornée (voir --largeur-max) */
 @media (min-width: 1440px) {
   .contenu-principal {
-    padding-top: 48px;
+    padding-top: var(--e-7);
+  }
+}
+
+/* Paysage sur petits écrans : barre d'actions non collante pour libérer de la hauteur. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .barre-actions,
+  .entete-app {
+    position: static;
   }
 
-  .panneau-dessin-test .automate-svg {
-    min-width: 720px;
+  .colonne-aide,
+  .carte-dessin-test {
+    position: static;
+  }
+}
+
+/* Mobile et tablette (écran 3) : le dessin vient juste après le verdict. */
+@media (max-width: 1023px) {
+  .colonne-resultat {
+    display: contents;
+  }
+
+  .grille-test > *,
+  .colonne-resultat > * {
+    order: 4;
+  }
+
+  .colonne-resultat > .formulaire-test {
+    order: 1;
+  }
+
+  .colonne-resultat > .verdict,
+  .colonne-resultat > .message-info {
+    order: 2;
+  }
+
+  .grille-test > .carte-dessin-test {
+    order: 3;
+  }
+
+  .grille-test {
+    gap: var(--e-4);
+  }
+}
+
+@media (max-width: 599px) {
+  .barre-actions-interieur .bouton {
+    padding: 0 var(--e-3);
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+
+/* Très petits écrans (320 à 400 px) */
+@media (max-width: 400px) {
+  .stepper-item + .stepper-item::before {
+    display: none;
+  }
+
+  .stepper-item:not(.actif) .stepper-bouton {
+    min-width: 36px;
+  }
+
+  .stepper-item.actif .stepper-bouton {
+    padding-right: var(--e-2);
+  }
+
+  .barre-actions-interieur .bouton {
+    min-width: 0;
+    padding: 0 var(--e-2);
+    font-size: 0.85rem;
+    white-space: normal;
   }
 }
